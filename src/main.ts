@@ -23,8 +23,8 @@ var render = Render.create({
     width: WIDTH,
     height: HEIGHT,
     wireframes: false,
-    // showAngleIndicator: true,
-    // showCollisions: true,
+    showAngleIndicator: true,
+    showCollisions: true,
     showDebug: true,
     hasBounds: true,
   },
@@ -33,10 +33,17 @@ var render = Render.create({
 // create two boxes and a ground
 var boxA = Bodies.rectangle(400, 200, 80, 80);
 var boxB = Bodies.rectangle(450, 50, 80, 80);
-var ground = Bodies.rectangle(0, HEIGHT, render.canvas.width, 20, { isStatic: true, render: { fillStyle: "brown" } });
+var boxC = Bodies.rectangle(420, 50, 80, 80);
+var boxD = Bodies.rectangle(430, 50, 80, 80);
+var boxE = Bodies.rectangle(490, 50, 80, 80);
+var ground = Bodies.rectangle(0, HEIGHT, render.canvas.width * 2, 20, {
+  isStatic: true,
+  friction: 1,
+  render: { fillStyle: "brown" },
+});
 
 // add all of the bodies to the world
-Composite.add(world, [boxA, boxB, ground]);
+Composite.add(world, [boxA, boxB, boxC, boxD, boxE, ground]);
 
 // run the renderer
 Render.run(render);
@@ -47,18 +54,9 @@ var runner = Runner.create();
 Runner.run(runner, engine);
 
 function createWorld() {
-  // add bodies
-  Composite.add(world, [
-    // walls
-    // Bodies.rectangle(400, 0, 800, 50, { isStatic: true }),
-    // Bodies.rectangle(WIDTH / 2, 600, WIDTH, 50, { isStatic: true }),
-    // Bodies.rectangle(800, 300, 50, 600, { isStatic: true }),
-    // Bodies.rectangle(0, 300, 50, 600, { isStatic: true }),
-  ]);
-
   // see car function defined later in this file
   const scale = 0.6;
-  const player = createCar(50, 300, 250 * scale, 30 * scale, 45 * scale);
+  const player = createCar(-100, 150, 250 * scale, 30 * scale, 70 * scale);
   Composite.add(world, player.car);
 
   // simple keyboard drive controls
@@ -89,8 +87,6 @@ function createWorld() {
     const viewHeight = HEIGHT;
 
     // // 2. Calculate the center position (following the car chassis)
-
-    console.log(player);
     const targetX = player.body.position.x;
     const targetY = player.body.position.y;
 
@@ -106,8 +102,12 @@ function createWorld() {
 
   Composite.add(world, [
     // Bodies.rectangle(200, 150, 400, 20, { isStatic: true, angle: Math.PI * 0.06, render: { fillStyle: "#060a19" } }),
-    Bodies.rectangle(500, 450, 650, 20, { isStatic: true, angle: -Math.PI * 0.06, render: { fillStyle: "#060a19" } }),
-    // Bodies.rectangle(300, 560, 600, 20, { isStatic: true, angle: Math.PI * 0.04, render: { fillStyle: "#060a19" } }),
+    Bodies.rectangle(500, 450, 650, 20, { isStatic: true, angle: -Math.PI * 0.06, render: { fillStyle: "#0b32c2ff" } }),
+    Bodies.rectangle(800, HEIGHT, 600, 20, {
+      isStatic: true,
+      angle: Math.PI * 0.05,
+      render: { fillStyle: "#19b44dff" },
+    }),
   ]);
 
   // add mouse control
@@ -146,12 +146,12 @@ function createCar(xx: number, yy: number, width: number, height: number, wheelS
     wheelBOffset = width * 0.6 - wheelBase,
     wheelBCOffset = -width * 0.6 + wheelBase,
     wheelCOffset = width * 0.6 - wheelBase, // center wheel
+    wheelCDOffset = -width * 0.6 + wheelBase,
+    wheelDOffset = width * 0.6 - wheelBase, // center wheel
     wheelYOffset = 0;
 
-  console.log(wheelAOffset, wheelBOffset, wheelCOffset);
-
   var car = Composite.create({ label: "Car" });
-  var body = Bodies.rectangle(xx, yy, width, height, {
+  var body = Bodies.rectangle(xx, yy, width, height / 2, {
     collisionFilter: {
       group: group,
     },
@@ -161,7 +161,7 @@ function createCar(xx: number, yy: number, width: number, height: number, wheelS
     density: 0.9,
   });
 
-  var body2 = Bodies.rectangle(body.position.x + width * 0.6 + xx, body.position.y + height * 0.6 + yy, width, height, {
+  var body2 = Bodies.rectangle(body.position.x + width + xx, body.position.y + height + yy, width * 2, height / 2, {
     collisionFilter: {
       group: group,
     },
@@ -169,6 +169,22 @@ function createCar(xx: number, yy: number, width: number, height: number, wheelS
       radius: height * 0.5,
     },
     density: 0.9,
+  });
+
+  var body3 = Bodies.rectangle(body2.position.x + width + xx, body.position.y + height + yy, width, height / 2, {
+    collisionFilter: {
+      group: group,
+    },
+    chamfer: {
+      radius: height * 0.5,
+    },
+    density: 0.9,
+  });
+
+  var mainBody = Bodies.rectangle(100, 100, 100, 100, {
+    // collisionFilter: { group },
+
+    density: 1,
   });
 
   var wheelA = Bodies.circle(xx + wheelAOffset, yy + wheelYOffset, wheelSize, {
@@ -184,10 +200,17 @@ function createCar(xx: number, yy: number, width: number, height: number, wheelS
       group: group,
     },
     friction: 1,
-    density: 1,
+    density: 1.5,
   });
 
   var wheelC = Bodies.circle(xx + wheelCOffset, yy + wheelYOffset, wheelSize, {
+    collisionFilter: {
+      group: group,
+    },
+    friction: 1,
+    density: 1.5,
+  });
+  var wheelD = Bodies.circle(xx + wheelDOffset, yy + wheelYOffset, wheelSize, {
     collisionFilter: {
       group: group,
     },
@@ -215,28 +238,52 @@ function createCar(xx: number, yy: number, width: number, height: number, wheelS
     bodyA: body,
     bodyB: body2,
     pointA: { x: wheelBCOffset, y: wheelYOffset },
-    pointB: { x: wheelBCOffset, y: wheelYOffset },
+    pointB: { x: wheelBCOffset - 80, y: wheelYOffset },
     stiffness: 1,
     length: 0,
   });
 
   var axelC = Constraint.create({
     bodyA: body2,
-    pointA: { x: wheelCOffset, y: wheelYOffset },
+    pointA: { x: wheelCOffset + 80, y: wheelYOffset },
     bodyB: wheelC,
+    stiffness: 1,
+    length: 0,
+  });
+
+  var axelCD = Constraint.create({
+    bodyA: body2,
+    bodyB: body3,
+    pointA: { x: wheelCOffset + 80, y: wheelYOffset },
+    pointB: { x: wheelCDOffset, y: wheelYOffset },
+    stiffness: 1,
+    length: 0,
+  });
+
+  var axelD = Constraint.create({
+    bodyA: body3,
+    pointA: { x: wheelDOffset, y: wheelYOffset },
+    bodyB: wheelD,
     stiffness: 1,
     length: 0,
   });
 
   Composite.add(car, body);
   Composite.add(car, body2);
+  Composite.add(car, body3);
   Composite.add(car, wheelA);
   Composite.add(car, wheelB);
   Composite.add(car, wheelC);
+  Composite.add(car, wheelD);
   Composite.add(car, axelA);
   Composite.add(car, axelB);
   Composite.add(car, axelBC);
+
+  Composite.add(car, axelCD);
   Composite.add(car, axelC);
+  Composite.add(car, axelD);
+
+  Composite.add(car, mainBody);
 
   return { car, body, body2, wheelA, wheelB, wheelC, axelA, axelB, axelC } as any;
 }
